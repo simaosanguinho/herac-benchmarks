@@ -24,3 +24,7 @@ webserver/ffmpeg
 src/hyperlight-wasm/*/target
 *.wasm
 *.aot
+
+# MinIO keys and stored objects (minio/start-minio.sh)
+minio/minio.env
+minio/data/
