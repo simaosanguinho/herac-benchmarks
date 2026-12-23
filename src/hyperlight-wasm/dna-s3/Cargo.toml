@@ -1,0 +1,20 @@
+[package]
+name = "dna_s3_guest"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# dna with its input and output in S3 (Herac's s3get! / s3put!). src/lib.rs is hl-eval's
+# eval_runtime/guests/dna-sebs, unchanged, with the same build settings, so that results can be
+# compared with hl-eval. The original app is ../dna.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -10,6 +10,7 @@ build_guests:
     build "classify"
     build "compression"
     build "dna"
+    build "dna-s3"
     build "dynamic-html"
     build "hashing"
     build "hello-world"
@@ -30,6 +31,9 @@ build-compression:
 
 build-dna:
     cd dna && ./build.sh
+
+build-dna-s3:
+    cd dna-s3 && ./build.sh
 
 build-dynamic-html:
     cd dynamic-html && ./build.sh
@@ -62,6 +66,7 @@ copy-aots:
     cp x64/debug/classify_guest.aot "{{apps_dir}}/"
     cp x64/debug/compression_guest.aot "{{apps_dir}}/"
     cp x64/debug/dna_guest.aot "{{apps_dir}}/"
+    cp x64/debug/dna_s3_guest.aot "{{apps_dir}}/"
     cp x64/debug/dynamic_html_guest.aot "{{apps_dir}}/"
     cp x64/debug/hashing_guest.aot "{{apps_dir}}/"
     cp x64/debug/hello_world_guest.aot "{{apps_dir}}/"
