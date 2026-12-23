@@ -19,6 +19,7 @@ build_guests:
     build "pagerank"
     build "thumbnailer"
     build "uploader"
+    build "uploader-s3"
     build "video-processing"
 
 build-bfs:
@@ -60,6 +61,9 @@ build-thumbnailer:
 build-uploader:
     cd uploader && ./build.sh
 
+build-uploader-s3:
+    cd uploader-s3 && ./build.sh
+
 build-video-processing:
     cd video-processing && ./build.sh
 
@@ -79,6 +83,7 @@ copy-aots:
     cp x64/debug/pagerank_guest.aot "{{apps_dir}}/"
     cp x64/debug/thumbnailer_guest.aot "{{apps_dir}}/"
     cp x64/debug/uploader_guest.aot "{{apps_dir}}/"
+    cp x64/debug/uploader_s3_guest.aot "{{apps_dir}}/"
     cp x64/debug/video_processing_guest.aot "{{apps_dir}}/"
 
 build-and-copy-aots: build_guests copy-aots

@@ -1,0 +1,4 @@
+[
+{ "name":"com.uploaders3.UploaderS3", "allPublicMethods": true },
+{ "name":"com.uploaders3.S3Storage", "allPublicMethods": true }
+]

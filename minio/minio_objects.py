@@ -20,9 +20,11 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent
 # app -> (file, MD5). The FASTA is SeBS's own; SeBS's compression input is a folder, here (as in hl-eval)
 # it is the video that the original compression apps use.
+# SeBS's uploader downloads from a URL; here its input, the original uploader's file, is in S3 too.
 INPUTS = {
     "504.dna-visualisation": [(DIR.parent / "data" / "bacillus_subtilis.fasta", "becd7c9fc4d8b32300777339945a2d87")],
     "311.compression": [(DIR.parent / "data" / "video.mp4", "d9061d3da8601932e98f79ec8ba1c877")],
+    "120.uploader": [(DIR.parent / "data" / "new.mp4", "352fd909ee60fcc1fa97fbee95aa9237")],
 }
 CFG = dict(line.split("=", 1) for line in (DIR / "minio.env").read_text().split() if "=" in line)
 BUCKET = CFG["MINIO_BUCKET"]

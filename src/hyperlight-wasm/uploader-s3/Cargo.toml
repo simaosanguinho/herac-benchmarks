@@ -1,0 +1,20 @@
+[package]
+name = "uploader_s3_guest"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# uploader with its input and output in S3 (Herac's s3get! / s3put!). src/lib.rs is hl-eval's
+# eval_runtime/guests/uploader-sebs with one change: the input is read from S3, not from a URL.
+# The original app is ../uploader.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
