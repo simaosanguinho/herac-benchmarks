@@ -44,6 +44,7 @@ PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-video-processing"
 PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-bfs"
 PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-pagerank"
 PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-dna"
+PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-dna-s3"
 PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-classify"
 
 # (disabled) #JS_HY_BENCHMARKS="$JS_HY_BENCHMARKS javascript/hy-sleep"
