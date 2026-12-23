@@ -29,6 +29,7 @@ PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-video-processing"
 PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-bfs"
 PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-pagerank"
 PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-dna"
+PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-dna-s3"
 PY_HY_BENCHMARKS="$PY_HY_BENCHMARKS python/hy-classify"
 
 # (disabled) #PY_CR_BENCHMARKS="$PY_CR_BENCHMARKS python/cr-sleep"
