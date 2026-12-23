@@ -6,7 +6,7 @@ Usage:
   minio_objects.py outputs [app]   List an app's uploaded results with size and MD5.
   minio_objects.py clean [app]     Delete an app's uploaded results (only <app>-0-output/).
 
-app defaults to 504.dna-visualisation. Standard library only.
+Without an app: all of them. Standard library only.
 """
 import datetime
 import hashlib
@@ -18,10 +18,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent
-DNA = "504.dna-visualisation"
-# app -> (file, MD5); the MD5s are those of SeBS's own files.
+# app -> (file, MD5). The FASTA is SeBS's own; SeBS's compression input is a folder, here (as in hl-eval)
+# it is the video that the original compression apps use.
 INPUTS = {
-    DNA: [(DIR.parent / "data" / "bacillus_subtilis.fasta", "becd7c9fc4d8b32300777339945a2d87")],
+    "504.dna-visualisation": [(DIR.parent / "data" / "bacillus_subtilis.fasta", "becd7c9fc4d8b32300777339945a2d87")],
+    "311.compression": [(DIR.parent / "data" / "video.mp4", "d9061d3da8601932e98f79ec8ba1c877")],
 }
 CFG = dict(line.split("=", 1) for line in (DIR / "minio.env").read_text().split() if "=" in line)
 BUCKET = CFG["MINIO_BUCKET"]
@@ -87,19 +88,19 @@ def load():
                 continue
             data = path.read_bytes()
             if hashlib.md5(data).hexdigest() != md5:
-                sys.exit("%s is not SeBS's file (wrong MD5)" % path)
+                sys.exit("%s is not the expected file (wrong MD5)" % path)
             request("PUT", key, body=data)
             print("Uploaded:  %s (%d bytes)" % (key, len(data)))
 
 
 def main():
     command = sys.argv[1] if len(sys.argv) > 1 else ""
-    app = sys.argv[2] if len(sys.argv) > 2 else DNA
-    if command not in ("load", "outputs", "clean") or app not in INPUTS:
+    apps = sys.argv[2:] or list(INPUTS)
+    if command not in ("load", "outputs", "clean") or any(app not in INPUTS for app in apps):
         sys.exit(__doc__)
     if command == "load":
         return load()
-    found = keys(app + "-0-output/")
+    found = [key for app in apps for key in keys(app + "-0-output/")]
     for key in found:
         if command == "clean":
             request("DELETE", key)
