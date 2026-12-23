@@ -48,13 +48,11 @@ fi
 # This will remove the benchmark build script from $@ so that we can pass it.
 shift
 
-# Some benchmarks cannot still be compiled with GraalVM 23 (Java 17).
-if [[ $BENCHMARK_BUILD_SCRIPT == *"/java/hy-classify"* ]]; then
-    if [[ $GRAALVM_VERSION == *"23.0.0"* ]]; then
-        export JAVA_HOME=$JAVA11_HOME
-    fi
-elif [[ $BENCHMARK_BUILD_SCRIPT == *"/javascript/hy-thumbnail"* ]]; then
-    if [[ $GRAALVM_VERSION == *"23.0.0"* ]]; then
+# hy-classify and hy-thumbnail used to require a Java 11 GraalVM. They now build
+# with GraalVM 23 (Java 17), so only switch if JAVA11_HOME is a GraalVM with
+# native-image (a plain OpenJDK 11 can neither compile hydra-lib nor build them).
+if [[ $BENCHMARK_BUILD_SCRIPT == *"/java/hy-classify"* || $BENCHMARK_BUILD_SCRIPT == *"/javascript/hy-thumbnail"* ]]; then
+    if [[ $GRAALVM_VERSION == *"23.0.0"* && -x "$JAVA11_HOME/bin/native-image" ]]; then
         export JAVA_HOME=$JAVA11_HOME
     fi
 fi

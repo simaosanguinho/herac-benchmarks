@@ -23,9 +23,13 @@ cp "$ACTIVATE_THIS_SOURCE" .
 source virtualenv/bin/activate
 
 # Installing dependencies.
+# pip unpacks wheels in $TMPDIR; keep that off /tmp, which is small on some hosts.
+export TMPDIR="$DIR/.pip-tmp"
+mkdir -p "$TMPDIR"
 pip install requests
-pip install torch
-pip install torchvision
+# CPU-only builds: the default PyPI torch pulls in several GB of CUDA libraries.
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+rm -rf "$TMPDIR"
 
 # Packaging.
 zip -r action.zip __main__.py activate_this.py virtualenv
