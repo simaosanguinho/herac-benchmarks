@@ -40,20 +40,25 @@ for folder, prefix, label, color in RUNS:
         continue
     samples = [json.loads(l.strip().rstrip(",")) for l in path.read_text().splitlines() if l.startswith("{")]
     gib = [s["system_footprint"] / 1024 for s in samples]
+    ms = [s["timestamp"] for s in samples]
     ops = [s["throughput"] for s in samples]
     first = next(i for i, s in enumerate(samples) if s["open_requests"] or s["throughput"])
     last = max(i for i, s in enumerate(samples) if s["throughput"]) + 1
     base = min(gib[:5])
     used = [g - base for g in gib[first:last]]
-    rows.append(dict(label=label, color=color, used=used, calls=sum(ops), base=base,
-                     density=sum(ops[first:last]) / sum(used)))
+    # Samples come later than every second when the machine is busy, so weight each by the time it covers.
+    first_ms = ms[first - 1] if first else ms[first]
+    seconds = [(t - first_ms) / 1000 for t in ms[first:last]]
+    area = sum(g * (t - before) for g, t, before in zip(used, seconds, [0] + seconds))
+    rows.append(dict(label=label, color=color, used=used, seconds=seconds, calls=sum(ops), base=base,
+                     mean=area / seconds[-1], density=sum(ops[first:last]) / area))
 if not rows:
     raise SystemExit(f"No runs found in {args.folder}")
 
 print(f"{'Run':<13}{'Calls':>7}{'Seconds':>9}{'Start GiB':>11}{'Mean GiB':>10}{'Peak GiB':>10}{'ops/s per GiB':>15}")
 for r in rows:
-    print(f"{r['label']:<13}{r['calls']:>7.0f}{len(r['used']):>9}{r['base']:>11.2f}"
-          f"{sum(r['used']) / len(r['used']):>10.2f}{max(r['used']):>10.2f}{r['density']:>15.2f}")
+    print(f"{r['label']:<13}{r['calls']:>7.0f}{r['seconds'][-1]:>9.0f}{r['base']:>11.2f}"
+          f"{r['mean']:>10.2f}{max(r['used']):>10.2f}{r['density']:>15.2f}")
 if max(r["calls"] for r in rows) - min(r["calls"] for r in rows) > 5:
     print("WARNING: the runs completed different numbers of calls; did they replay the same trace?")
 
@@ -71,11 +76,11 @@ bars.set_title("Requests served per GiB", loc="left", fontsize=11.5, color=INK)
 bars.tick_params(axis="y", length=0, labelcolor=INK)
 
 for r in rows:
-    lines.plot(range(len(r["used"])), r["used"], color=r["color"], linewidth=2, label=r["label"])
+    lines.plot(r["seconds"], r["used"], color=r["color"], linewidth=2, label=r["label"])
 lines.set_xlabel("Seconds since the first request")
 lines.set_ylabel("GiB")
 lines.set_title("Memory used above the starting level (lower is better)", loc="left", fontsize=11.5, color=INK)
-lines.set_xlim(0, max(len(r["used"]) for r in rows))
+lines.set_xlim(0, max(r["seconds"][-1] for r in rows))
 lines.set_ylim(0, max(max(r["used"]) for r in rows) * 1.25)
 lines.legend(ncol=len(rows), loc="upper left", frameon=False, fontsize=9.5, handlelength=1.2, columnspacing=1.2)
 
