@@ -127,7 +127,7 @@ def main():
     write_series(out_dir, args.prefix, "footprint", [entry["system_footprint"] for entry in metrics])
     write_series(out_dir, args.prefix, "throughput", [entry["throughput"] for entry in metrics])
 
-    if args.prefix == "he":
+    if args.prefix in ("he", "he_stock", "he_zc"):
         sandboxes = extract_herac_sandboxes(args.lambda_logs_tar, len(metrics))
         if sandboxes is not None:
             write_series(out_dir, args.prefix, "active_sandboxes", sandboxes)

@@ -33,12 +33,18 @@ RUNTIMES = (
     ("kn", "knative", "Knative", "tab:red"),
 )
 
+# he_stock is there only when both Herac modes are compared; then he is the pool.
+# With he_zc (the pool with zero-copy), he is the pool without it.
+HERAC = ("Herac pool, no zero-copy" if Path("he_zc_avg_latency.txt").exists() else
+         "Herac pool" if Path("he_stock_avg_latency.txt").exists() else "Herac")
 matplotlib.rcParams.update({'font.size': 16})
 plt.rcParams["figure.figsize"] = (10, 4)
 maybe_plot_cdf_with_fallback("kn_avg_latency.txt", "knative_avg_latency.txt", "Knative", linestyle="-", marker="o", markersize=10, markevery=10, linewidth=3, color="tab:red")
 maybe_plot_cdf_with_fallback("ow_avg_latency.txt", "cr_avg_latency.txt", "OpenWhisk", linestyle="-", marker="x", markersize=10, markevery=10, linewidth=3, color="tab:green")
 
-maybe_plot_cdf("he_avg_latency.txt", "Herac", linestyle="-.", linewidth=3, color="tab:blue")
+maybe_plot_cdf("he_avg_latency.txt", HERAC, linestyle="-.", linewidth=3, color="tab:blue")
+maybe_plot_cdf("he_zc_avg_latency.txt", "Herac pool, zero-copy", linestyle="-", linewidth=3, color="#c2255c")
+maybe_plot_cdf("he_stock_avg_latency.txt", "Herac stock", linestyle="--", linewidth=3, color="#00b894")
 maybe_plot_cdf_with_fallback("hy_avg_latency.txt", "gv_dc_avg_latency.txt", "Hydra", linestyle=":", linewidth=3, color="tab:orange")
 maybe_plot_cdf_with_fallback("hy_fork_avg_latency.txt", "gv_fork_avg_latency.txt", "Hydra Fork", linestyle="-", marker="|", markersize=10, markevery=10, linewidth=3)
 maybe_plot_cdf("ph_avg_latency.txt", "Photons", linestyle="--", linewidth=3)
@@ -56,7 +62,7 @@ plt.xlabel("User Request Latency (ms)")
 plt.ylabel("CDF")
 # Enable grid only for major ticks (10^x)
 plt.grid(True, which="major", ls="--")
-plt.legend(ncol=2, loc='lower right')
+plt.legend(ncol=2, loc='lower center', bbox_to_anchor=(0.5, 1), frameon=False)
 plt.tight_layout()
 plt.savefig("azure-replay-latency-avg.pdf")
 plt.savefig("azure-replay-latency-avg.png")

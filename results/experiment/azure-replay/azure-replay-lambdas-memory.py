@@ -7,8 +7,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
+# he_stock is there only when both Herac modes are compared; then he is the pool.
+# With he_zc (the pool with zero-copy), he is the pool without it.
+HERAC = ("Herac pool, no zero-copy" if Path("he_zc_footprint.txt").exists() else
+         "Herac pool" if Path("he_stock_footprint.txt").exists() else "Herac")
 RUNTIMES = (
-    ("he", None, "Herac", "tab:blue"),
+    ("he", None, HERAC, "tab:blue"),
+    ("he_zc", None, "Herac pool, zero-copy", "#c2255c"),
+    ("he_stock", None, "Herac stock", "#00b894"),
     ("hy", "gv_dc", "Hydra", "tab:orange"),
     ("hy_fork", "gv_fork", "Hydra Fork", "tab:green"),
     ("hy_snap", "gv_snap", "Hydra Snapshot", "tab:purple"),
@@ -21,8 +27,8 @@ def load_series(prefix, legacy_prefix):
     prefixes = (prefix,) if legacy_prefix is None else (prefix, legacy_prefix)
     for candidate in prefixes:
         lambda_path = Path(f"{candidate}_active_lambdas.txt")
-        if candidate == "he":
-            sandbox_path = Path("he_active_sandboxes.txt")
+        if candidate in ("he", "he_stock", "he_zc"):
+            sandbox_path = Path(f"{candidate}_active_sandboxes.txt")
             if sandbox_path.exists():
                 lambda_path = sandbox_path
         footprint_path = Path(f"{candidate}_footprint.txt")
@@ -67,7 +73,7 @@ def load_open_requests_series(prefix, legacy_prefix):
 
 def main():
     plt.rcParams.update({"font.size": 14})
-    figure, lambda_axis = plt.subplots(figsize=(10, 4))
+    figure, lambda_axis = plt.subplots(figsize=(10, 5.2))
     memory_axis = lambda_axis.twinx()
     scatter_figure, scatter_axis = plt.subplots(figsize=(6, 4))
     requests_scatter_figure, requests_scatter_axis = plt.subplots(figsize=(6, 4))
@@ -78,8 +84,8 @@ def main():
         series = load_series(prefix, legacy_prefix)
         if series is not None:
             lambdas, footprint_gb = series
-            samples = np.arange(len(lambdas))
-            unit = "sandboxes" if prefix == "he" and Path("he_active_sandboxes.txt").exists() else "lambdas"
+            samples = np.atleast_2d(np.loadtxt(f"{prefix}_open_requests.txt"))[:, 0] if Path(f"{prefix}_open_requests.txt").exists() else np.arange(len(lambdas))
+            unit = "sandboxes" if Path(f"{prefix}_active_sandboxes.txt").exists() else "lambdas"
             lambda_axis.plot(samples, lambdas, color=color, linewidth=2, label=f"{label} {unit}")
             memory_axis.plot(samples, footprint_gb, color=color, linestyle="--", linewidth=2, label=f"{label} host memory")
             scatter_axis.scatter(lambdas, footprint_gb, color=color, alpha=0.7, s=18, label=label)
@@ -99,7 +105,8 @@ def main():
     memory_axis.set_ylabel("Host memory footprint (GiB)")
     lambda_axis.grid()
     lines = lambda_axis.get_lines() + memory_axis.get_lines()
-    lambda_axis.legend(lines, [line.get_label() for line in lines], ncol=2, loc="upper left")
+    lambda_axis.legend(lines, [line.get_label() for line in lines], ncol=2, loc="lower center",
+                       bbox_to_anchor=(0.5, 1), frameon=False)
     figure.tight_layout()
     figure.savefig("azure-replay-lambdas-memory-timeline.pdf")
     figure.savefig("azure-replay-lambdas-memory-timeline.png", dpi=300)
@@ -107,7 +114,7 @@ def main():
     scatter_axis.set_xlabel("Active lambdas")
     scatter_axis.set_ylabel("Host memory footprint (GiB)")
     scatter_axis.grid()
-    scatter_axis.legend()
+    scatter_axis.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1), frameon=False, fontsize=10, columnspacing=1, handletextpad=0.2)
     scatter_figure.tight_layout()
     scatter_figure.savefig("azure-replay-lambdas-memory-scatter.pdf")
     scatter_figure.savefig("azure-replay-lambdas-memory-scatter.png", dpi=300)
@@ -116,7 +123,7 @@ def main():
         requests_scatter_axis.set_xlabel("Open requests")
         requests_scatter_axis.set_ylabel("Host memory footprint (GiB)")
         requests_scatter_axis.grid()
-        requests_scatter_axis.legend()
+        requests_scatter_axis.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1), frameon=False, fontsize=10, columnspacing=1, handletextpad=0.2)
         requests_scatter_figure.tight_layout()
         requests_scatter_figure.savefig("azure-replay-open-requests-memory-scatter.pdf")
         requests_scatter_figure.savefig("azure-replay-open-requests-memory-scatter.png", dpi=300)

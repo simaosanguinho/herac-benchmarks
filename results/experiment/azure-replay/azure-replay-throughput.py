@@ -1,9 +1,21 @@
 #!/usr/bin/python
 
+import re
+
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
+
+
+def seconds(series_name, count):
+    """Time of each sample. They come later than every second when the machine is busy."""
+    times = Path(re.sub(r"_[a-z]+(_lambdas|_users)?\.txt$", "_open_requests.txt", series_name))
+    if times.exists():
+        column = np.atleast_2d(np.loadtxt(times))[:, 0]
+        if len(column) == count:
+            return column
+    return np.arange(count)
 
 def numpy_ewma_vectorized(data, window):
 
@@ -27,19 +39,27 @@ def numpy_ewma_vectorized(data, window):
 def maybe_plot(series_name, label, **kwargs):
     path = Path(series_name)
     if path.exists():
-        plt.plot(numpy_ewma_vectorized(np.loadtxt(path), 10), label=label, **kwargs)
+        values = numpy_ewma_vectorized(np.loadtxt(path), 10)
+        plt.plot(seconds(series_name, len(values)), values, label=label, **kwargs)
 
 
 def maybe_plot_with_fallback(preferred_name, legacy_name, label, **kwargs):
     preferred_path = Path(preferred_name)
     if preferred_path.exists():
-        plt.plot(numpy_ewma_vectorized(np.loadtxt(preferred_path), 10), label=label, **kwargs)
+        values = numpy_ewma_vectorized(np.loadtxt(preferred_path), 10)
+        plt.plot(seconds(preferred_name, len(values)), values, label=label, **kwargs)
         return
     maybe_plot(legacy_name, label, **kwargs)
 
+# he_stock is there only when both Herac modes are compared; then he is the pool.
+# With he_zc (the pool with zero-copy), he is the pool without it.
+HERAC = ("Herac pool, no zero-copy" if Path("he_zc_footprint.txt").exists() else
+         "Herac pool" if Path("he_stock_footprint.txt").exists() else "Herac")
 matplotlib.rcParams.update({'font.size': 16})
 plt.rcParams["figure.figsize"] = (10, 4)
-maybe_plot("he_throughput.txt", "Herac", linestyle="-.", linewidth=3)
+maybe_plot("he_throughput.txt", HERAC, linestyle="-.", linewidth=3)
+maybe_plot("he_zc_throughput.txt", "Herac pool, zero-copy", linestyle="-", linewidth=3, color="#c2255c")
+maybe_plot("he_stock_throughput.txt", "Herac stock", linestyle="--", linewidth=3, color="#00b894")
 maybe_plot_with_fallback("hy_throughput.txt", "gv_dc_throughput.txt", "Hydra", linestyle=":", linewidth=3)
 maybe_plot_with_fallback("hy_fork_throughput.txt", "gv_fork_throughput.txt", "Hydra Fork", linestyle="-", marker="|", markersize=10, markevery=10, linewidth=3)
 maybe_plot("ph_throughput.txt", "Photons", linestyle="--", linewidth=3)
@@ -49,10 +69,10 @@ maybe_plot_with_fallback("kn_throughput.txt", "knative_throughput.txt", "Knative
 plt.xlabel("Time (s)")
 plt.ylabel("Throughput (ops/s)")
 plt.grid()
-plt.ylim(ymin=0, ymax=160)
-plt.xlim(xmin=0, xmax=600)
+plt.ylim(ymin=0)
+plt.xlim(xmin=0)
 #plt.xlim(xmin=100, xmax=200)
-#plt.legend(ncol=4, loc='upper right')
+plt.legend(ncol=2 if Path("he_zc_footprint.txt").exists() else 3, loc='lower center', bbox_to_anchor=(0.5, 1), frameon=False)
 plt.tight_layout()
 plt.savefig("azure-replay-throughput.pdf")
 plt.savefig("azure-replay-throughput.png")

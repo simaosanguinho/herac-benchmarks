@@ -21,7 +21,9 @@ import matplotlib.pyplot as plt
 
 # folder, prefix, label, color. A run keeps its color whichever runs are present.
 RUNS = [
+    ("he-pool-zc", "he", "Herac pool, zero-copy", "#c2255c"),
     ("he-pool", "he", "Herac pool", "#257de0"),
+    ("he-pool-ept-off", "he", "Herac pool, EPT off", "#8a4fd0"),
     ("ow", "ow", "OpenWhisk", "#f47230"),
     ("he", "he", "Herac stock", "#00b894"),
     ("hy", "hy", "Hydra", "#f2a600"),
@@ -52,19 +54,23 @@ for folder, prefix, label, color in RUNS:
     area = sum(g * (t - before) for g, t, before in zip(used, seconds, [0] + seconds))
     rows.append(dict(label=label, color=color, used=used, seconds=seconds, calls=sum(ops), base=base,
                      mean=area / seconds[-1], density=sum(ops[first:last]) / area))
+if any(r["label"] == "Herac pool, zero-copy" for r in rows):
+    for r in rows:
+        if r["label"] == "Herac pool":
+            r["label"] = "Herac pool, no zero-copy"
 if not rows:
     raise SystemExit(f"No runs found in {args.folder}")
 
-print(f"{'Run':<13}{'Calls':>7}{'Seconds':>9}{'Start GiB':>11}{'Mean GiB':>10}{'Peak GiB':>10}{'ops/s per GiB':>15}")
+print(f"{'Run':<26}{'Calls':>7}{'Seconds':>9}{'Start GiB':>11}{'Mean GiB':>10}{'Peak GiB':>10}{'ops/s per GiB':>15}")
 for r in rows:
-    print(f"{r['label']:<13}{r['calls']:>7.0f}{r['seconds'][-1]:>9.0f}{r['base']:>11.2f}"
+    print(f"{r['label']:<26}{r['calls']:>7.0f}{r['seconds'][-1]:>9.0f}{r['base']:>11.2f}"
           f"{r['mean']:>10.2f}{max(r['used']):>10.2f}{r['density']:>15.2f}")
 if max(r["calls"] for r in rows) - min(r["calls"] for r in rows) > 5:
     print("WARNING: the runs completed different numbers of calls; did they replay the same trace?")
 
 matplotlib.rcParams.update({"font.size": 11, "text.color": INK, "axes.labelcolor": MUTED,
                             "xtick.color": MUTED, "ytick.color": MUTED, "axes.edgecolor": GRID, "pdf.fonttype": 42})
-fig, (bars, lines) = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={"width_ratios": [1, 1.35]})
+fig, (bars, lines) = plt.subplots(1, 2, figsize=(11, 3.6), gridspec_kw={"width_ratios": [1, 1.35]})
 
 ranked = sorted(rows, key=lambda r: r["density"])
 bars.barh([r["label"] for r in ranked], [r["density"] for r in ranked], color=[r["color"] for r in ranked], height=0.55)
@@ -79,10 +85,10 @@ for r in rows:
     lines.plot(r["seconds"], r["used"], color=r["color"], linewidth=2, label=r["label"])
 lines.set_xlabel("Seconds since the first request")
 lines.set_ylabel("GiB")
-lines.set_title("Memory used above the starting level (lower is better)", loc="left", fontsize=11.5, color=INK)
+lines.set_title("Memory above the starting level (lower is better)", loc="left", fontsize=11.5, color=INK)
 lines.set_xlim(0, max(r["seconds"][-1] for r in rows))
-lines.set_ylim(0, max(max(r["used"]) for r in rows) * 1.25)
-lines.legend(ncol=len(rows), loc="upper left", frameon=False, fontsize=9.5, handlelength=1.2, columnspacing=1.2)
+lines.set_ylim(0, max(max(r["used"]) for r in rows) * (1.25 if len(rows) < 4 else 1.4))
+lines.legend(ncol=min(len(rows), 3), loc="upper left", frameon=False, fontsize=9.5, handlelength=1.2, columnspacing=1.2)
 
 for ax, axis in ((bars, "x"), (lines, "y")):
     ax.grid(axis=axis, color=GRID, linewidth=0.8)
