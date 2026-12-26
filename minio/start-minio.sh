@@ -69,6 +69,7 @@ else
     docker run -d --rm --name "$NAME" --network host --user "$(id -u):$(id -g)" \
         ${MINIO_CPUS:+--cpuset-cpus "$MINIO_CPUS"} \
         -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -e MINIO_BROWSER=off \
+        -e MINIO_API_DELETE_CLEANUP_INTERVAL=30s \
         -v "$DATA_DIR:/data" \
         "$IMAGE" server /data --address "$BACKEND" >/dev/null
     for _ in $(seq 40); do healthy "$BACKEND" && break; sleep 0.5; done

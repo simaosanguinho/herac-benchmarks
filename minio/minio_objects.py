@@ -5,6 +5,8 @@ Usage:
   minio_objects.py load            Create the bucket and upload the inputs that are missing.
   minio_objects.py outputs [app]   List an app's uploaded results with size and MD5.
   minio_objects.py clean [app]     Delete an app's uploaded results (only <app>-0-output/).
+  minio_objects.py autoclean       Until stopped: every 10 s, delete the results older than 60 s, so that
+                                   no running request is touched. For recording a trace, not for measuring.
 
 Without an app: all of them. Standard library only.
 """
@@ -13,18 +15,19 @@ import hashlib
 import hmac
 import http.client
 import sys
+import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent
-# app -> (file, MD5). The FASTA is SeBS's own; SeBS's compression input is a folder, here (as in hl-eval)
-# it is the video that the original compression apps use.
-# SeBS's uploader downloads from a URL; here its input, the original uploader's file, is in S3 too.
+# app -> (file, MD5), the inputs of hl-eval. The FASTA is SeBS's own. 1.4.0.zip is SeBS's "small" uploader input
+# (https://github.com/STEllAR-GROUP/hpx/archive/refs/tags/1.4.0.zip); SeBS downloads it from there, here it is in S3
+# too. SeBS's compression input is a folder; video_x10m.mp4 is video.mp4 repeated up to 10 MiB (hl-eval's detach test).
 INPUTS = {
     "504.dna-visualisation": [(DIR.parent / "data" / "bacillus_subtilis.fasta", "becd7c9fc4d8b32300777339945a2d87")],
-    "311.compression": [(DIR.parent / "data" / "video.mp4", "d9061d3da8601932e98f79ec8ba1c877")],
-    "120.uploader": [(DIR.parent / "data" / "new.mp4", "352fd909ee60fcc1fa97fbee95aa9237")],
+    "311.compression": [(DIR.parent / "data" / "video_x10m.mp4", "4bfebd90e04a4bd0dd05ad5c3cb92467")],
+    "120.uploader": [(DIR.parent / "data" / "1.4.0.zip", "baf7ea99128aa3e5c2d0c8b8f61cce1b")],
 }
 CFG = dict(line.split("=", 1) for line in (DIR / "minio.env").read_text().split() if "=" in line)
 BUCKET = CFG["MINIO_BUCKET"]
@@ -63,7 +66,9 @@ def request(method, key="", query=None, body=b"", ok=(200, 204)):
     return answer.status, data
 
 
-def keys(prefix):
+def keys(prefix, older_than=0):
+    """Keys under the prefix, only those stored more than older_than seconds ago."""
+    now = datetime.datetime.now(datetime.timezone.utc)
     found, token = [], None
     while True:
         query = {"list-type": "2", "prefix": prefix}
@@ -71,7 +76,10 @@ def keys(prefix):
             query["continuation-token"] = token
         root = ET.fromstring(request("GET", query=query)[1])
         ns = root.tag[:root.tag.index("}") + 1] if root.tag.startswith("{") else ""
-        found += [c.find(ns + "Key").text for c in root.findall(ns + "Contents")]
+        for c in root.findall(ns + "Contents"):
+            stored = datetime.datetime.fromisoformat(c.find(ns + "LastModified").text.replace("Z", "+00:00"))
+            if not older_than or (now - stored).total_seconds() > older_than:
+                found.append(c.find(ns + "Key").text)
         token = root.findtext(ns + "NextContinuationToken")
         if not token:
             return found
@@ -95,13 +103,30 @@ def load():
             print("Uploaded:  %s (%d bytes)" % (key, len(data)))
 
 
+def autoclean(age=60, every=10):
+    while True:
+        deleted = 0
+        try:
+            for app in INPUTS:
+                for key in keys(app + "-0-output/", age):
+                    request("DELETE", key)
+                    deleted += 1
+        except (OSError, http.client.HTTPException, ET.ParseError, SystemExit) as e:
+            print("autoclean, trying again: %s" % e, flush=True)
+        if deleted:
+            print("%s %d result(s) deleted" % (time.strftime("%H:%M:%S"), deleted), flush=True)
+        time.sleep(every)
+
+
 def main():
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     apps = sys.argv[2:] or list(INPUTS)
-    if command not in ("load", "outputs", "clean") or any(app not in INPUTS for app in apps):
+    if command not in ("load", "outputs", "clean", "autoclean") or any(app not in INPUTS for app in apps):
         sys.exit(__doc__)
     if command == "load":
         return load()
+    if command == "autoclean":
+        return autoclean()
     found = [key for app in apps for key in keys(app + "-0-output/")]
     for key in found:
         if command == "clean":
