@@ -46,14 +46,16 @@ public class VideoProcessing extends PolyglotHostAccess {
         PolyglotEngine engine = getEngine();
         String video = (String) args.get("video");
         String ffmpeg = (String) args.get("ffmpeg");
+        String watermark = (String) args.get("watermark");
         String tmpDir = (String) args.get("tmpDir");
-        output.put("output", engine.invoke(language, source, entrypoint, String.format("%s;%s;%s", ffmpeg, video, tmpDir)));
+        output.put("output", engine.invoke(language, source, entrypoint, String.format("%s;%s;%s;%s", ffmpeg, video, watermark, tmpDir)));
         return output;
     }
 
     public static void main(String[] args) {
         HashMap<String, Object> output = new HashMap<>();
         output.put("video", "http://127.0.0.1:8000/video.mp4");
+        output.put("watermark", "http://127.0.0.1:8000/watermark.jpg");
         output.put("ffmpeg", "http://127.0.0.1:8000/ffmpeg");
         output.put("tmpDir", "/tmp");
         output = main(output);
