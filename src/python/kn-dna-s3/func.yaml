@@ -1,0 +1,7 @@
+specVersion: 0.36.0
+name: kn-dna-s3
+runtime: python
+registry: knative-py
+created: 2026-12-28T12:31:14.119914774+00:00
+build:
+  builder: pack
