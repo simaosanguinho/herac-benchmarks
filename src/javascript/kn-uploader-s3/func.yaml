@@ -1,0 +1,7 @@
+specVersion: 0.36.0
+name: kn-uploader-s3
+runtime: node
+registry: knative-js
+created: 2026-12-28T12:15:31.173768642+00:00
+build:
+  builder: pack
