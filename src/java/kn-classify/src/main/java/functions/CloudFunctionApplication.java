@@ -60,14 +60,36 @@ public class CloudFunctionApplication {
     
   public static void downloadIfNecessary(String fileName, String fileURL) throws FileNotFoundException, IOException {
   	if (!new File(fileName).exists()) {
+      // Download before creating the file, so that a failed download leaves no empty file behind.
+      byte[] bytes = downloadBytes(fileURL);
+      if (bytes == null) {
+        throw new IOException("Could not download " + fileURL);
+      }
       File file = new File(fileName);
       try (FileOutputStream stream = new FileOutputStream(file)) {
-        stream.write(downloadBytes(fileURL));
+        stream.write(bytes);
         file.setWritable(false);
         file.setReadable(true);
         file.setExecutable(true);
       } 
     }
+  }
+
+  // Only one request loads the model, the others wait for it. The classifier is kept only after everything is
+  // loaded: the lambda manager's first request has no URLs and fails, and the next one has to load it again.
+  private static synchronized InceptionImageClassifier getClassifier(String tmpDir, String modelUrl, String labelsUrl) throws IOException {
+    if (classifier == null) {
+      String modelPath = tmpDir + "/tensorflow_inception_graph.pb";
+      String labelsPath = tmpDir + "/imagenet_comp_graph_label_strings.txt";
+      downloadIfNecessary(modelPath, modelUrl);
+      downloadIfNecessary(labelsPath, labelsUrl);
+
+      InceptionImageClassifier loaded = new InceptionImageClassifier();
+      loaded.load_model(new FileInputStream(modelPath));
+      loaded.load_labels(new FileInputStream(labelsPath));
+      classifier = loaded;
+    }
+    return classifier;
   }
 
   public static String process(String modelUrl, String labelsUrl, String imageUrl) throws Exception {
@@ -76,16 +98,7 @@ public class CloudFunctionApplication {
     initTmpDirectory(tmpDir);
 
     String tmpImgPath = tmpDir + "/" + IMG_FILENAME;
-    String modelPath = tmpDir + "/tensorflow_inception_graph.pb";
-    String labelsPath = tmpDir + "/imagenet_comp_graph_label_strings.txt";
-
-    if (classifier == null) {
-      classifier = new InceptionImageClassifier();
-      downloadIfNecessary(modelPath, modelUrl);
-      downloadIfNecessary(labelsPath, labelsUrl);
-      classifier.load_model(new FileInputStream(modelPath));
-      classifier.load_labels(new FileInputStream((labelsPath)));
-    }
+    InceptionImageClassifier classifier = getClassifier(tmpDir, modelUrl, labelsUrl);
 
     try (FileOutputStream stream = new FileOutputStream(tmpImgPath)) {
       stream.write(downloadBytes(imageUrl));
