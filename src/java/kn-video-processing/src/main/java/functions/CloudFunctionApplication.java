@@ -71,18 +71,27 @@ public class CloudFunctionApplication {
         String ffmpeg = (String)payload.get("ffmpeg");
         String video = (String)payload.get("video");
 
+        // Download before creating the file: a failed download must not leave an empty ffmpeg behind.
         if (!new File(ffmpegPath).exists()) {
+          byte[] program = downloadBytes(ffmpeg);
+          if (program == null) {
+            return "could not download " + ffmpeg;
+          }
           File file = new File(ffmpegPath);
           try (FileOutputStream stream = new FileOutputStream(file)) {
-            stream.write(downloadBytes(ffmpeg));
+            stream.write(program);
             file.setWritable(false);
             file.setReadable(true);
             file.setExecutable(true);
           }
         }
 
+        byte[] input = downloadBytes(video);
+        if (input == null) {
+          return "could not download " + video;
+        }
         try (FileOutputStream stream = new FileOutputStream(videoPath)) {
-          stream.write(downloadBytes(video));
+          stream.write(input);
         }
 
         ffmpeg(ffmpegPath, videoPath);
