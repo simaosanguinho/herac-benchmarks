@@ -89,22 +89,7 @@ To build them instead, see [the end](#build-stock-and-hydra).
 
 ### 3.4 S3 inputs
 
-`start-minio.sh` checks their MD5, so a wrong file is found before the run.
-
-```bash
-cd benchmarks/data
-cp ../webserver/bacillus_subtilis.fasta .
-wget -O 1.4.0.zip https://github.com/STEllAR-GROUP/hpx/archive/refs/tags/1.4.0.zip
-python3 - <<'PY'
-# 10 MiB of copies of video.mp4, copy k XORed with k
-src, out, k = open("video.mp4", "rb").read(), bytearray(), 0
-while len(out) < 10 << 20:
-    out += bytes(b ^ (k & 0xFF) for b in src)
-    k += 1
-open("video_x10m.mp4", "wb").write(out[:10 << 20])
-PY
-cd ../..
-```
+Nothing to do: the three files are in `benchmarks/data`, and `start-minio.sh` (step 5) loads them and checks their MD5.
 
 ### 3.5 Check that everything is there
 
