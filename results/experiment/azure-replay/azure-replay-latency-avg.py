@@ -44,6 +44,8 @@ maybe_plot_cdf_with_fallback("ow_avg_latency.txt", "cr_avg_latency.txt", "OpenWh
 
 maybe_plot_cdf("he_avg_latency.txt", HERAC, linestyle="-.", linewidth=3, color="tab:blue")
 maybe_plot_cdf("he_zc_avg_latency.txt", "Herac pool, zero-copy", linestyle="-", linewidth=3, color="#c2255c")
+maybe_plot_cdf("he_park_avg_latency.txt", "Herac park", linestyle="-", linewidth=3, color="#5b2a86")
+maybe_plot_cdf("he_detach_avg_latency.txt", "Herac detach", linestyle=(0, (4, 1)), linewidth=3, color="#c2255c")
 maybe_plot_cdf("he_stock_avg_latency.txt", "Herac stock", linestyle="--", linewidth=3, color="#00b894")
 maybe_plot_cdf_with_fallback("hy_avg_latency.txt", "gv_dc_avg_latency.txt", "Hydra", linestyle=":", linewidth=3, color="tab:orange")
 maybe_plot_cdf_with_fallback("hy_fork_avg_latency.txt", "gv_fork_avg_latency.txt", "Hydra Fork", linestyle="-", marker="|", markersize=10, markevery=10, linewidth=3)

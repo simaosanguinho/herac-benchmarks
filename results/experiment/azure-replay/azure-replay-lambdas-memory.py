@@ -14,6 +14,8 @@ HERAC = ("Herac pool, no zero-copy" if Path("he_zc_footprint.txt").exists() else
 RUNTIMES = (
     ("he", None, HERAC, "tab:blue"),
     ("he_zc", None, "Herac pool, zero-copy", "#c2255c"),
+    ("he_park", None, "Herac park", "#5b2a86"),
+    ("he_detach", None, "Herac detach", "#c2255c"),
     ("he_stock", None, "Herac stock", "#00b894"),
     ("hy", "gv_dc", "Hydra", "tab:orange"),
     ("hy_fork", "gv_fork", "Hydra Fork", "tab:green"),
@@ -27,7 +29,7 @@ def load_series(prefix, legacy_prefix):
     prefixes = (prefix,) if legacy_prefix is None else (prefix, legacy_prefix)
     for candidate in prefixes:
         lambda_path = Path(f"{candidate}_active_lambdas.txt")
-        if candidate in ("he", "he_stock", "he_zc"):
+        if candidate in ("he", "he_stock", "he_zc", "he_park", "he_detach"):
             sandbox_path = Path(f"{candidate}_active_sandboxes.txt")
             if sandbox_path.exists():
                 lambda_path = sandbox_path

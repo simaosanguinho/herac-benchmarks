@@ -15,6 +15,8 @@ RUNTIMES = (
     ("ow_infr_latency.txt", "cr_infr_latency.txt", "OpenWhisk", {"linestyle": "-", "marker": "x", "markersize": 10, "markevery": 10, "linewidth": 3, "color": "tab:green"}),
     ("he_infr_latency.txt", None, HERAC, {"linestyle": "-.", "linewidth": 3, "color": "tab:blue"}),
     ("he_zc_infr_latency.txt", None, "Herac pool, zero-copy", {"linestyle": "-", "linewidth": 3, "color": "#c2255c"}),
+    ("he_park_infr_latency.txt", None, "Herac park", {"linestyle": "-", "linewidth": 3, "color": "#5b2a86"}),
+    ("he_detach_infr_latency.txt", None, "Herac detach", {"linestyle": (0, (4, 1)), "linewidth": 3, "color": "#c2255c"}),
     ("he_stock_infr_latency.txt", None, "Herac stock", {"linestyle": "--", "linewidth": 3, "color": "#00b894"}),
     ("hy_infr_latency.txt", "gv_dc_infr_latency.txt", "Hydra", {"linestyle": ":", "linewidth": 3, "color": "tab:orange"}),
     ("hy_fork_infr_latency.txt", "gv_fork_infr_latency.txt", "Hydra Fork", {"linestyle": "-", "marker": "|", "markersize": 10, "markevery": 10, "linewidth": 3}),
